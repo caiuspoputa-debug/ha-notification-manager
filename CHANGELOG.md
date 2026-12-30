@@ -1,3 +1,10 @@
+## 1.2.0
+
+- Meniul **Automatizări și categorii** identifică notificările fiecărui telefon din automations.yaml, inclusiv în automatizările oprite. Mesajele din Generale sunt evidențiate.
+- Alegerea confirmată modifică direct categoria în automatizare. Sunt separate canalele de zi și de noapte și se poate configura un singur destinatar al unei notificări comune.
+- Validare înainte de salvare, verificare la reîncărcarea automatizării și restaurare la eșec dacă fișierul nu s-a modificat între timp.
+- Corecție pentru titlurile din setări în română și engleză. Instalarea păstrează destinațiile, categoriile, limitele și automatizările existente.
+
 ## 1.1.0
 
 - Categorii și limite independente pentru fiecare telefon. Totalul implicit este de 45 de locuri.

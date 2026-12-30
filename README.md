@@ -2,7 +2,33 @@
 
 Integrare personalizată pentru Home Assistant și aplicația Companion. Fiecare telefon primește o destinație stabilă și un număr de locuri pentru notificări obișnuite. Dacă schimbi telefonul, poți păstra aceeași entitate în automatizări.
 
-## Categorii în versiunea 1.1.0
+## Automatizări și categorii în 1.2.0
+
+1. În **Setări → Dispozitive și servicii → HA Notification Manager**, apasă rotița telefonului. Dacă ai nevoie de o categorie nouă, creeaz-o mai întâi cu **Adaugă o categorie**.
+2. Deschide **Automatizări și categorii**. Lista se reconstruiește când o deschizi și include automatizările dezactivate. Cele din Generale apar primele, marcate cu ⚪. Un mesaj fără o categorie explicită se află tot aici.
+3. Alege automatizarea. Dacă folosește canale ori categorii diferite, de exemplu zi și noapte, alege rândul dorit. Numărul de lângă × arată câte acțiuni similare vor fi modificate împreună.
+4. Verifică telefonul și canalul, alege categoria activă, bifează confirmarea și salvează. La următoarea rulare se aplică noua categorie. Dacă editorul YAML era deja deschis, reîncarcă pagina înainte de alte editări.
+
+**Ce se schimbă în YAML?** Pentru un singur destinatar se actualizează câmpul `data.category` al acțiunii `notification_manager.send`. Pentru o acțiune comună sau o categorie calculată, `data.category_by_target` păstrează alegerea pentru fiecare telefon separat. Opțiunea **↩ YAML** revine la regula comună. De exemplu, această acțiune trimite în categoria Sistem doar pentru Alex, iar pentru Sam folosește Generale.
+
+```yaml
+action: notification_manager.send
+target:
+  entity_id: [notify.alex, notify.sam]
+data:
+  category: generale
+  category_by_target:
+    notify.alex: sistem
+  message: "Verificare încheiată."
+```
+
+Un canal Android indicat explicit în mesaj rămâne prioritar. Rămân intacte și imaginile, butoanele, identificatorii și regulile speciale de mai jos. Schimbarea limitei sau a numelui unei categorii se aplică prin codul ei stabil, fără rescrierea automatizărilor. **Instalarea nu face modificări în fișier.**
+
+Editorul identifică acțiunile din `automations.yaml` cu un ID de automatizare unic, destinație explicită, listă de entități sau `{{ repeat.item }}` dintr-o listă fixă. Include ramuri condiționale, bucle și secvențe paralele. Scripturile externe, pachetele, apelurile directe către Companion și destinațiile construite din șabloane arbitrare nu apar automat. Pentru o automatizare nouă alege acțiunea **HA Notification Manager → Trimite notificare** și telefonul dorit.
+
+Nu edita simultan fișierul în altă fereastră. La confirmare, integrarea verifică versiunea și starea automatizării, validează în HA, scrie atomic și cere reîncărcarea acelui ID. În cazul unei erori de reîncărcare încearcă restaurarea dacă fișierul nu a fost modificat între timp. Automatizările în curs, cele cu `initial_state` și fișierele cu aliasuri YAML, directive speciale ori structură ambiguă nu sunt editate. Păstrează un backup înainte de modificări.
+
+## Categorii și limite
 
 Deschide **Setări → Dispozitive și servicii → HA Notification Manager**. Apasă rotița din dreptul telefonului. Setările sunt independente pentru fiecare destinație.
 
@@ -84,7 +110,7 @@ data:
 
 ## Excepții și diagnostic
 
-- Instalarea nu modifică automatizările. Apelurile directe `notify.mobile_app_…` rămân independente. Pentru alertele de siguranță păstrează traseul direct deja testat.
+- Apelurile directe `notify.mobile_app_…` rămân independente. Testează separat livrarea alertelor de siguranță.
 - Pentru a evita rotația explicit adaugă `bypass: true` la nivelul lui `message`. Conținutul textului nu determină dacă o alertă este critică.
 - Notificările cu `tag` sau `group` propriu, comenzile Companion recunoscute, TTS, mesajele persistente, Android cu `priority: high` și `ttl: 0`, fluxurile de alarmă și mesajele iOS marcate critice sau sensibile la timp se transmit în afara rotației. Astfel, totalul vizibil poate depăși limita.
 - În Instrumente pentru dezvoltatori → Stări, verifică atributele entității. `destination` indică telefonul, `limit` arată câte locuri sunt alocate și `next_slot` arată următoarea poziție. Dacă acțiunea telefonului ridică o eroare, următorul mesaj refolosește poziția.
@@ -94,6 +120,7 @@ data:
 
 ```sh
 python -m unittest discover -s tests -v
+python tests/ha_flow.py
 ```
 
-Testele folosesc destinații simulate.
+Testele folosesc destinații simulate. Prima comandă necesită PyYAML. A doua necesită Home Assistant Core și rulează cu o configurație temporară.

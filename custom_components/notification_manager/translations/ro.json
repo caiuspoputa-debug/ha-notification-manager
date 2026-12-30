@@ -31,9 +31,10 @@
   "options": {
     "step": {
       "init": {
-        "title": "Notificări pentru {name}",
-        "description": "Sunt alocate {used} din {total} locuri, inclusiv {general} pentru Generale. Categoriile cu limita 0 nu ocupă locuri.",
+        "title": "Categorii și limite",
+        "description": "**{name}** · Sunt alocate {used} din {total} locuri, inclusiv {general} pentru Generale. Categoriile cu limita 0 nu ocupă locuri.",
         "menu_options": {
+          "automations": "Automatizări și categorii",
           "destination": "Telefon, limită totală și Generale",
           "add": "Adaugă o categorie",
           "select": "Vezi sau modifică o categorie",
@@ -101,10 +102,25 @@
         }
       },
       "confirm_delete": {
-        "title": "Ștergi categoria {name}?",
-        "description": "Acțiunile care folosesc codul {key} vor raporta o eroare. Mesajele deja afișate rămân pe telefon.",
+        "title": "Ștergi această categorie?",
+        "description": "**{name}** · Acțiunile care folosesc codul {key} vor raporta o eroare. Mesajele deja afișate rămân pe telefon.",
         "data": {
           "confirm": "Confirm ștergerea"
+        }
+      },
+      "automations": {
+        "title": "Automatizări și categorii",
+        "description": "**{name}** · {count} automatizări, dintre care {general} folosesc Generale.\n\n⚪ Generale apare prima în listă. ƒ YAML indică o categorie calculată. Același nume poate apărea separat pentru zi și noapte. × arată câte acțiuni se modifică împreună. Sunt incluse și automatizările oprite.",
+        "data": {
+          "automation": "Automatizare și categorie actuală"
+        }
+      },
+      "assign": {
+        "title": "Schimbă categoria",
+        "description": "**{automation}**\n\nTelefon **{name}** · Categoria actuală **{current}** · Acțiuni **{count}**\n\nCanal explicit **{channel}**. Acest canal are prioritate și rămâne neschimbat. Alegerea se salvează în automatizare numai pentru acest telefon. ↩ YAML restabilește regula comună când este disponibilă.",
+        "data": {
+          "category": "Categoria dorită",
+          "confirm": "Confirm modificarea în automations.yaml și reîncărcarea acestei automatizări"
         }
       }
     },
@@ -115,12 +131,23 @@
       "bad_category": "Alege un nume de cel mult 60 de caractere, cu litere sau cifre.",
       "duplicate_category": "Numele sau codul este deja folosit. Generale este rezervat.",
       "bad_category_limit": "Alege un număr întreg între 0 și 100.",
-      "over_budget": "Ai depășit limita telefonului. Redu locurile alocate sau mărește limita totală."
+      "over_budget": "Ai depășit limita telefonului. Redu locurile alocate sau mărește limita totală.",
+      "need_confirmation": "Bifează confirmarea pentru salvare."
     },
     "abort": {
       "no_phones": "Nu există acțiuni notify.mobile_app_ disponibile. Înregistrează telefonul în aplicația Companion.",
       "cancelled": "Ștergerea a fost anulată.",
-      "category_missing": "Categoria nu mai există. Redeschide setările."
+      "category_missing": "Categoria nu mai există. Redeschide setările.",
+      "changed": "Configurația s-a schimbat între timp. Redeschide lista.",
+      "unsafe_file": "Fișierul nu poate fi modificat în siguranță. Verifică structura YAML sau folosește editorul HA.",
+      "not_loaded": "Automatizarea sau destinația nu este încărcată. Verifică starea în HA.",
+      "running": "Automatizarea rulează. Încearcă din nou după ce se termină.",
+      "invalid_automation": "HA nu a putut valida modificarea. Fișierul a rămas neschimbat.",
+      "write_failed": "Salvarea nu a reușit. Verifică permisiunile și spațiul disponibil.",
+      "no_automations": "Nu am găsit acțiuni notification_manager.send pentru acest telefon în automations.yaml.",
+      "rolled_back": "Reîncărcarea a eșuat. Configurația inițială a fost restaurată.",
+      "check_file": "Restaurarea automată nu a putut fi confirmată. Verifică automatizarea și fișierul automations.yaml.",
+      "unchanged": "Categoria este deja selectată. Nu s-a modificat nimic."
     }
   },
   "services": {
@@ -147,6 +174,10 @@
         "category": {
           "name": "Categorie",
           "description": "Alege codul categoriei active sau scrie un cod propriu din setările destinației. Câmpul gol folosește Generale."
+        },
+        "category_by_target": {
+          "name": "Categorii pe destinație",
+          "description": "Asocieri între entități notify și coduri de categorie. Se completează automat din meniul Automatizări și categorii."
         }
       }
     }

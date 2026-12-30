@@ -80,8 +80,10 @@ class ManagedNotification(NotifyEntity):
         data: dict | None = None,
         bypass: bool = False,
         category: str = "",
+        category_by_target: dict[str, str] | None = None,
     ) -> None:
         """Preserve platform-specific options and optional explicit bypass."""
+        category = (category_by_target or {}).get(self.entity_id) or category
         key = slugify(category.strip() or GENERAL)
         try:
             if not key:

@@ -32,6 +32,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
         schema={
             vol.Required("message"): cv.string,
             vol.Optional("category"): cv.string,
+            vol.Optional("category_by_target"): {cv.entity_id: cv.string},
             vol.Optional("title"): cv.string,
             vol.Optional("data"): dict,
             vol.Optional("bypass", default=False): cv.boolean,

@@ -31,9 +31,10 @@
   "options": {
     "step": {
       "init": {
-        "title": "Notifications for {name}",
-        "description": "Allocated {used} of {total} slots, including {general} for general messages. Categories with limit 0 use no slots.",
+        "title": "Categories and limits",
+        "description": "**{name}** · Allocated {used} of {total} slots, including {general} for general messages. Categories with limit 0 use no slots.",
         "menu_options": {
+          "automations": "Automations and categories",
           "destination": "Phone, total limit and general messages",
           "add": "Add category",
           "select": "View or edit category",
@@ -101,10 +102,25 @@
         }
       },
       "confirm_delete": {
-        "title": "Delete {name}?",
-        "description": "Actions using {key} will report an error. Existing notifications stay on your phone.",
+        "title": "Delete this category?",
+        "description": "**{name}** · Actions using {key} will report an error. Existing notifications stay on your phone.",
         "data": {
           "confirm": "Confirm deletion"
+        }
+      },
+      "automations": {
+        "title": "Automations and categories",
+        "description": "**{name}** · {count} automations, {general} using General.\n\n⚪ General appears first. ƒ YAML means a template. Different channels and categories such as day and night have separate entries. × is the number of actions edited together. Disabled automations are included.",
+        "data": {
+          "automation": "Automation and current category"
+        }
+      },
+      "assign": {
+        "title": "Change category",
+        "description": "**{automation}**\n\nPhone **{name}** · Current category **{current}** · Actions **{count}**\n\nExplicit channel **{channel}**. An explicit channel takes priority and stays unchanged. The change is saved in this automation for this phone only. ↩ YAML restores the original shared rule where available.",
+        "data": {
+          "category": "New category",
+          "confirm": "Update automations.yaml and reload this automation"
         }
       }
     },
@@ -115,12 +131,23 @@
       "bad_category": "Enter a name of at most 60 characters containing letters or numbers.",
       "duplicate_category": "Name or key in use. The key generale is reserved.",
       "bad_category_limit": "Choose an integer from 0 to 100.",
-      "over_budget": "Phone limit exceeded. Reduce allocations or increase the phone limit."
+      "over_budget": "Phone limit exceeded. Reduce allocations or increase the phone limit.",
+      "need_confirmation": "Confirm the change before saving."
     },
     "abort": {
       "no_phones": "No notify.mobile_app_ actions are available. Register a phone in the Companion app.",
       "cancelled": "Deletion cancelled.",
-      "category_missing": "Category no longer exists. Reopen settings."
+      "category_missing": "Category no longer exists. Reopen settings.",
+      "changed": "The configuration has changed. Reopen the list.",
+      "unsafe_file": "The file cannot be safely edited. Check its YAML or use the HA editor.",
+      "not_loaded": "The automation or destination is not loaded. Check its status in HA.",
+      "running": "This automation is running. Try again after it completes.",
+      "invalid_automation": "HA could not validate the change. The file is unchanged.",
+      "write_failed": "Could not save. Check permissions and free space.",
+      "no_automations": "No notification_manager.send actions found for this phone in automations.yaml.",
+      "rolled_back": "Reload failed. The original configuration was restored.",
+      "check_file": "Could not confirm rollback. Check the automation and automations.yaml.",
+      "unchanged": "Category already selected. Nothing changed."
     }
   },
   "services": {
@@ -147,6 +174,10 @@
         "category": {
           "name": "Category",
           "description": "Select an enabled category key or type a custom one from destination settings. Leave empty for general messages."
+        },
+        "category_by_target": {
+          "name": "Categories per destination",
+          "description": "Maps notify entity IDs to category codes. Set automatically by Automations and categories."
         }
       }
     }

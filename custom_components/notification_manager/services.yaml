@@ -25,6 +25,10 @@ send:
             - sistem
             - inundatie
             - incendiu
+    category_by_target:
+      required: false
+      selector:
+        object:
     title:
       selector:
         text:

@@ -15,6 +15,8 @@ from homeassistant.helpers.selector import (
 )
 from homeassistant.util import slugify
 
+from . import automation_edit
+from .associations import AssociationError, Group
 from .categories import GENERAL, allocated, normalize
 from .const import DEFAULT_LIMIT, DOMAIN, MAX_LIMIT, MOBILE_PREFIX
 
@@ -122,6 +124,8 @@ class ManagerOptionsFlow(config_entries.OptionsFlowWithReload):
     """One edit at a time. The key stays stable when a category is renamed."""
 
     _selected: str = ""
+    _routes: list[Group]
+    _route: Group
 
     @property
     def settings(self):
@@ -132,7 +136,7 @@ class ManagerOptionsFlow(config_entries.OptionsFlowWithReload):
 
     async def async_step_init(self, user_input=None):
         opts = self.settings
-        menu = ["destination", "add"]
+        menu = ["automations", "destination", "add"]
         if opts["categories"]:
             menu.extend(["select", "delete"])
         return self.async_show_menu(
@@ -143,6 +147,133 @@ class ManagerOptionsFlow(config_entries.OptionsFlowWithReload):
                 "used": str(allocated(opts)),
                 "total": str(opts["total_limit"]),
                 "general": str(opts["limit"]),
+            },
+        )
+
+    def _category_label(self, code):
+        if code == GENERAL:
+            return "Generale"
+        if "{{" in code or "{%" in code:
+            return "ƒ YAML"
+        item = self.settings["categories"].get(code)
+        if not item:
+            return f"⚠ {code}"
+        return ("" if item["enabled"] else "OFF · ") + item["name"]
+
+    def _route_label(self, route):
+        label = self._category_label(route.category)
+        marker = "⚪ " if route.category == GENERAL else ""
+        if route.channel and "{" not in route.channel:
+            label += " · " + route.channel
+        if len(route.paths) > 1:
+            label += f" ×{len(route.paths)}"
+        return f"{marker}{label} — {route.name}"
+
+    async def async_step_automations(self, user_input=None):
+        if user_input is not None:
+            key = user_input["automation"]
+            if key not in {str(n) for n in range(len(self._routes))}:
+                return self.async_abort(reason="changed")
+            self._route = self._routes[int(key)]
+            return await self.async_step_assign()
+        try:
+            self._routes = await automation_edit.async_groups(
+                self.hass, self.config_entry
+            )
+        except AssociationError as err:
+            return self.async_abort(reason=str(err))
+        if not self._routes:
+            return self.async_abort(reason="no_automations")
+        labels = [self._route_label(route) for route in self._routes]
+        choices = [
+            {
+                "value": str(n),
+                "label": label
+                if labels.count(label) == 1
+                else f"{label} · {self._routes[n].uid} / {n + 1}",
+            }
+            for n, label in enumerate(labels)
+        ]
+        return self.async_show_form(
+            step_id="automations",
+            data_schema=vol.Schema(
+                {
+                    vol.Required("automation"): SelectSelector(
+                        SelectSelectorConfig(
+                            options=choices,
+                            mode=SelectSelectorMode.DROPDOWN,
+                            sort=False,
+                        )
+                    )
+                }
+            ),
+            description_placeholders={
+                "name": self.config_entry.data["name"],
+                "count": str(len({r.uid for r in self._routes})),
+                "general": str(
+                    len({r.uid for r in self._routes if r.category == GENERAL})
+                ),
+            },
+        )
+
+    async def async_step_assign(self, user_input=None):
+        route = self._route
+        choices = [{"value": GENERAL, "label": self._category_label(GENERAL)}]
+        choices.extend(
+            {"value": key, "label": f"{item['name']} · {key}"}
+            for key, item in self.settings["categories"].items()
+            if item["enabled"]
+        )
+        if route.overridden:
+            choices.append({"value": "@yaml", "label": "↩ YAML"})
+        valid = {x["value"] for x in choices}
+        errors = {}
+        if user_input is not None:
+            value = user_input["category"]
+            if value not in valid:
+                return self.async_abort(reason="category_missing")
+            if not user_input["confirm"]:
+                errors["confirm"] = "need_confirmation"
+            elif value == route.category and "{{" not in value:
+                return self.async_abort(reason="unchanged")
+            else:
+                try:
+                    await automation_edit.async_apply(
+                        self.hass,
+                        self.config_entry,
+                        route,
+                        None if value == "@yaml" else value,
+                    )
+                except AssociationError as err:
+                    return self.async_abort(reason=str(err))
+                return self._save(dict(self.config_entry.options))
+        opt = user_input["category"] if user_input else route.category
+        field = (
+            vol.Required("category", default=opt)
+            if opt in valid
+            else vol.Required("category")
+        )
+        return self.async_show_form(
+            step_id="assign",
+            data_schema=vol.Schema(
+                {
+                    field: SelectSelector(
+                        SelectSelectorConfig(
+                            options=choices,
+                            mode=SelectSelectorMode.DROPDOWN,
+                            sort=False,
+                        )
+                    ),
+                    vol.Required("confirm", default=False): bool,
+                }
+            ),
+            errors=errors,
+            description_placeholders={
+                "name": self.config_entry.data["name"],
+                "automation": route.name,
+                "current": self._category_label(route.category),
+                "count": str(len(route.paths)),
+                "channel": ("ƒ YAML" if "{" in route.channel else route.channel) or "—",
             },
         )
 
