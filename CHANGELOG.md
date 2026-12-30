@@ -1,3 +1,9 @@
+## 1.2.2
+
+- Toate formularele folosesc acum butoane potrivite acțiunii, în română și engleză. Pentru o categorie existentă, **Modifică** deschide detaliile, iar **Salvează** aplică schimbările.
+- **Șterge** deschide ecranul de confirmare. Categoria se șterge numai dacă bifezi confirmarea și apeși **Confirmă ștergerea**.
+- **Salvează** apare și la adăugarea unei categorii sau destinații și la configurarea telefonului și a limitelor.
+
 ## 1.2.1
 
 - În **Automatizări și categorii**, butonul **Schimbă** deschide alegerea categoriei. **Salvează** aplică modificarea după bifarea confirmării. Niciunul dintre butoane nu trimite notificări.

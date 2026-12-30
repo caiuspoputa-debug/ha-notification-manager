@@ -4,6 +4,7 @@
     "step": {
       "user": {
         "title": "Add a destination",
+        "submit": "Save",
         "description": "Create a stable destination for one phone. Only messages sent through it enter the rotation.",
         "data": {
           "name": "Destination name",
@@ -43,6 +44,7 @@
       },
       "destination": {
         "title": "Phone and limits",
+        "submit": "Save",
         "description": "Active categories use {reserved} slots in addition to general messages. Changing the limit does not clear notifications already shown.",
         "data": {
           "phone": "Companion phone",
@@ -59,6 +61,7 @@
       },
       "select": {
         "title": "View or edit category",
+        "submit": "Edit",
         "description": "Each row shows name, automation key and limit. ∞ means no replacement. OFF means disabled.",
         "data": {
           "category": "Category"
@@ -66,13 +69,15 @@
       },
       "delete": {
         "title": "Delete category",
-        "description": "Each row shows name, automation key and limit. ∞ means no replacement. OFF means disabled.",
+        "submit": "Delete",
+        "description": "Each row shows name, automation key and limit. ∞ means no replacement. OFF means disabled.\n\nYou will be asked to confirm deletion on the next screen.",
         "data": {
           "category": "Category"
         }
       },
       "edit": {
         "title": "Edit category",
+        "submit": "Save",
         "description": "Use `category: {key}` in automations. Renaming does not change this key. You may allocate up to {free} slots.",
         "data": {
           "name": "Category name",
@@ -88,6 +93,7 @@
       },
       "add": {
         "title": "Add category",
+        "submit": "Save",
         "description": "The name becomes a permanent key. For example, “Garage door” becomes “garage_door”. You may allocate up to {free} slots.",
         "data": {
           "name": "Category name",
@@ -103,6 +109,7 @@
       },
       "confirm_delete": {
         "title": "Delete this category?",
+        "submit": "Confirm deletion",
         "description": "**{name}** · Actions using {key} will report an error. Existing notifications stay on your phone.",
         "data": {
           "confirm": "Confirm deletion"

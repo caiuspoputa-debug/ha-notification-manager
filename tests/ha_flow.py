@@ -143,6 +143,37 @@ async def main():
                 assert first.state.value == "loaded"
             return result
 
+        labels = await translation.async_get_translations(
+            hass, "ro", "options", ["notification_manager"]
+        )
+        prefix = "component.notification_manager.options.step."
+        original_options = copy.deepcopy(dict(first.options))
+        for choice in ("add", "destination"):
+            flow = await hass.config_entries.options.async_init(first.entry_id)
+            flow = await step(flow, {"next_step_id": choice})
+            assert flow["step_id"] == choice
+            assert labels[f"{prefix}{choice}.submit"] == "Salvează"
+            hass.config_entries.options.async_abort(flow["flow_id"])
+            assert first.options == original_options and not apps
+        for choice, label, next_step, next_label in [
+            ("select", "Modifică", "edit", "Salvează"),
+            ("delete", "Șterge", "confirm_delete", "Confirmă ștergerea"),
+        ]:
+            flow = await hass.config_entries.options.async_init(first.entry_id)
+            flow = await step(flow, {"next_step_id": choice})
+            assert flow["step_id"] == choice
+            assert labels[f"{prefix}{choice}.submit"] == label
+            flow = await step(flow, {"category": "poarta"})
+            assert flow["step_id"] == next_step
+            assert labels[f"{prefix}{next_step}.submit"] == next_label
+            if choice == "delete":
+                result = await step(flow, {"confirm": False})
+                assert result["reason"] == "cancelled"
+            else:
+                hass.config_entries.options.async_abort(flow["flow_id"])
+            assert first.options == original_options and not apps
+        print("PASS category action labels and cancellation without changes")
+
         async def assign(alias, category):
             f = await hass.config_entries.options.async_init(first.entry_id)
             assert f["type"] == "menu", f

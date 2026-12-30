@@ -4,6 +4,7 @@
     "step": {
       "user": {
         "title": "Adaugă o destinație",
+        "submit": "Salvează",
         "description": "Creezi o destinație stabilă pentru un telefon. Doar mesajele trimise prin ea intră în rotație.",
         "data": {
           "name": "Numele destinației",
@@ -43,6 +44,7 @@
       },
       "destination": {
         "title": "Telefon și limite",
+        "submit": "Salvează",
         "description": "Categoriile active folosesc {reserved} locuri în plus față de Generale. Schimbarea limitei nu șterge notificările deja afișate.",
         "data": {
           "phone": "Telefonul din aplicația Companion",
@@ -59,6 +61,7 @@
       },
       "select": {
         "title": "Vezi sau modifică o categorie",
+        "submit": "Modifică",
         "description": "Lista arată numele, codul pentru automatizări și limita. ∞ înseamnă fără rotație. OFF indică o categorie dezactivată.",
         "data": {
           "category": "Categorie"
@@ -66,13 +69,15 @@
       },
       "delete": {
         "title": "Șterge o categorie",
-        "description": "Lista arată numele, codul pentru automatizări și limita. ∞ înseamnă fără rotație. OFF indică o categorie dezactivată.",
+        "submit": "Șterge",
+        "description": "Lista arată numele, codul pentru automatizări și limita. ∞ înseamnă fără rotație. OFF indică o categorie dezactivată.\n\nVei confirma ștergerea pe ecranul următor.",
         "data": {
           "category": "Categorie"
         }
       },
       "edit": {
         "title": "Modifică o categorie",
+        "submit": "Salvează",
         "description": "În automatizări folosește `category: {key}`. Codul rămâne același dacă schimbi numele. Poți aloca până la {free} locuri.",
         "data": {
           "name": "Numele categoriei",
@@ -88,6 +93,7 @@
       },
       "add": {
         "title": "Adaugă o categorie",
+        "submit": "Salvează",
         "description": "Codul se generează din nume. De exemplu, „Ușa garajului” devine „usa_garajului”. Poți aloca până la {free} locuri.",
         "data": {
           "name": "Numele categoriei",
@@ -103,6 +109,7 @@
       },
       "confirm_delete": {
         "title": "Ștergi această categorie?",
+        "submit": "Confirmă ștergerea",
         "description": "**{name}** · Acțiunile care folosesc codul {key} vor raporta o eroare. Mesajele deja afișate rămân pe telefon.",
         "data": {
           "confirm": "Confirm ștergerea"
