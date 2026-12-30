@@ -1,0 +1,23 @@
+send:
+  target:
+    entity:
+      domain: notify
+      integration: notification_manager
+  fields:
+    message:
+      required: true
+      example: "Test 1"
+      selector:
+        text:
+          multiline: true
+    title:
+      selector:
+        text:
+    data:
+      example: '{"image": "/local/example.jpg"}'
+      selector:
+        object:
+    bypass:
+      default: false
+      selector:
+        boolean:

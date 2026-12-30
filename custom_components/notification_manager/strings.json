@@ -1,0 +1,84 @@
+{
+  "title": "HA Notification Manager",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add a destination",
+        "description": "Create a stable destination for one phone. Only messages sent through it enter the rotation.",
+        "data": {
+          "name": "Destination name",
+          "phone": "Companion phone",
+          "limit": "Ordinary notification slots"
+        },
+        "data_description": {
+          "name": "A short name, such as Alex. It stays the same when the phone changes.",
+          "phone": "Select the Companion action of the recipient’s phone.",
+          "limit": "With 3 slots, message 4 replaces message 1. Protected messages are separate. The limit does not count unread messages."
+        }
+      }
+    },
+    "error": {
+      "unavailable": "The phone action is no longer available.",
+      "duplicate_phone": "This phone already has a destination.",
+      "bad_limit": "Enter an integer from 1 to 100.",
+      "bad_name": "Choose a name up to 60 characters without the mobile_app_ prefix."
+    },
+    "abort": {
+      "no_phones": "No notify.mobile_app_ actions are available. Register a phone in the Companion app.",
+      "already_configured": "This destination name already exists."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Settings for {name}",
+        "description": "Change the phone or the limit while keeping the entity. Existing messages are not cleared.",
+        "data": {
+          "phone": "Companion phone",
+          "limit": "Ordinary notification slots"
+        },
+        "data_description": {
+          "phone": "Select the Companion action of the recipient’s phone.",
+          "limit": "With 3 slots, message 4 replaces message 1. Protected messages are separate. The limit does not count unread messages."
+        }
+      }
+    },
+    "error": {
+      "unavailable": "The phone action is no longer available.",
+      "duplicate_phone": "This phone already has a destination.",
+      "bad_limit": "Enter an integer from 1 to 100."
+    },
+    "abort": {
+      "no_phones": "No notify.mobile_app_ actions are available. Register a phone in the Companion app."
+    }
+  },
+  "services": {
+    "send": {
+      "name": "Send notification",
+      "description": "Send via the selected destination. Protected alerts and notifications with a tag or group bypass rotation.",
+      "fields": {
+        "message": {
+          "name": "Message",
+          "description": "Text to send to this phone."
+        },
+        "title": {
+          "name": "Title",
+          "description": "Notification title."
+        },
+        "data": {
+          "name": "Companion options",
+          "description": "Options for images, actions, sounds or links."
+        },
+        "bypass": {
+          "name": "Bypass rotation",
+          "description": "Preserve original data without consuming a slot."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "phone_unavailable": {
+      "message": "The action {phone} is unavailable. Check the phone binding in the integration settings."
+    }
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "title": "HA Notification Manager",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Adaugă o destinație",
+        "description": "Creezi o destinație stabilă pentru un telefon. Doar mesajele trimise prin ea intră în rotație.",
+        "data": {
+          "name": "Numele destinației",
+          "phone": "Telefonul din aplicația Companion",
+          "limit": "Locuri pentru notificări obișnuite"
+        },
+        "data_description": {
+          "name": "Un nume scurt, de exemplu Alex. Îl păstrezi și când schimbi telefonul.",
+          "phone": "Alege acțiunea disponibilă pe telefonul destinatarului.",
+          "limit": "La limita 3, mesajul 4 îl înlocuiește pe 1. Mesajele protejate sunt separate. Limita nu numără mesajele necitite."
+        }
+      }
+    },
+    "error": {
+      "unavailable": "Acțiunea telefonului nu mai este disponibilă.",
+      "duplicate_phone": "Acest telefon are deja o destinație configurată.",
+      "bad_limit": "Alege un număr întreg între 1 și 100.",
+      "bad_name": "Alege un nume de cel mult 60 de caractere, fără prefixul mobile_app_."
+    },
+    "abort": {
+      "no_phones": "Nu există acțiuni notify.mobile_app_ disponibile. Înregistrează telefonul în aplicația Companion.",
+      "already_configured": "Există deja o destinație cu acest nume."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Setări pentru {name}",
+        "description": "Poți schimba telefonul sau limita. Entitatea rămâne aceeași. Mesajele deja afișate nu se șterg.",
+        "data": {
+          "phone": "Telefonul din aplicația Companion",
+          "limit": "Locuri pentru notificări obișnuite"
+        },
+        "data_description": {
+          "phone": "Alege acțiunea disponibilă pe telefonul destinatarului.",
+          "limit": "La limita 3, mesajul 4 îl înlocuiește pe 1. Mesajele protejate sunt separate. Limita nu numără mesajele necitite."
+        }
+      }
+    },
+    "error": {
+      "unavailable": "Acțiunea telefonului nu mai este disponibilă.",
+      "duplicate_phone": "Acest telefon are deja o destinație configurată.",
+      "bad_limit": "Alege un număr întreg între 1 și 100."
+    },
+    "abort": {
+      "no_phones": "Nu există acțiuni notify.mobile_app_ disponibile. Înregistrează telefonul în aplicația Companion."
+    }
+  },
+  "services": {
+    "send": {
+      "name": "Trimite notificare",
+      "description": "Trimite prin destinația selectată. Alertele protejate și notificările cu tag sau grup propriu ocolesc rotația.",
+      "fields": {
+        "message": {
+          "name": "Mesaj",
+          "description": "Textul trimis telefonului."
+        },
+        "title": {
+          "name": "Titlu",
+          "description": "Titlul notificării."
+        },
+        "data": {
+          "name": "Opțiuni Companion",
+          "description": "Opțiuni pentru imagini, acțiuni, sunete sau linkuri."
+        },
+        "bypass": {
+          "name": "Trimite în afara rotației",
+          "description": "Păstrează datele originale și nu consumă un loc."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "phone_unavailable": {
+      "message": "Acțiunea {phone} nu este disponibilă. Verifică telefonul asociat în setările integrării."
+    }
+  }
+}
