@@ -8,12 +8,12 @@
         "data": {
           "name": "Destination name",
           "phone": "Companion phone",
-          "limit": "Ordinary notification slots"
+          "limit": "General slots"
         },
         "data_description": {
           "name": "A short name, such as Alex. It stays the same when the phone changes.",
           "phone": "Select the Companion action of the recipient’s phone.",
-          "limit": "With 3 slots, message 4 replaces message 1. Protected messages are separate. The limit does not count unread messages."
+          "limit": "Messages without a category use these slots. Open destination settings after saving to edit categories."
         }
       }
     },
@@ -31,25 +31,96 @@
   "options": {
     "step": {
       "init": {
-        "title": "Settings for {name}",
-        "description": "Change the phone or the limit while keeping the entity. Existing messages are not cleared.",
+        "title": "Notifications for {name}",
+        "description": "Allocated {used} of {total} slots, including {general} for general messages. Categories with limit 0 use no slots.",
+        "menu_options": {
+          "destination": "Phone, total limit and general messages",
+          "add": "Add category",
+          "select": "View or edit category",
+          "delete": "Delete category"
+        }
+      },
+      "destination": {
+        "title": "Phone and limits",
+        "description": "Active categories use {reserved} slots in addition to general messages. Changing the limit does not clear notifications already shown.",
         "data": {
           "phone": "Companion phone",
-          "limit": "Ordinary notification slots"
+          "limit": "General slots",
+          "total_limit": "Total slots for this phone",
+          "channel": "Android channel (optional)"
         },
         "data_description": {
           "phone": "Select the Companion action of the recipient’s phone.",
-          "limit": "With 3 slots, message 4 replaces message 1. Protected messages are separate. The limit does not count unread messages."
+          "limit": "1 to 100. Applies to messages without a category.",
+          "total_limit": "1 to 100. All enabled limits must fit within this total.",
+          "channel": "Enter a channel name or leave blank for the default. Choose its sound on the phone."
+        }
+      },
+      "select": {
+        "title": "View or edit category",
+        "description": "Each row shows name, automation key and limit. ∞ means no replacement. OFF means disabled.",
+        "data": {
+          "category": "Category"
+        }
+      },
+      "delete": {
+        "title": "Delete category",
+        "description": "Each row shows name, automation key and limit. ∞ means no replacement. OFF means disabled.",
+        "data": {
+          "category": "Category"
+        }
+      },
+      "edit": {
+        "title": "Edit category",
+        "description": "Use `category: {key}` in automations. Renaming does not change this key. You may allocate up to {free} slots.",
+        "data": {
+          "name": "Category name",
+          "limit": "Notification slots",
+          "enabled": "Enabled",
+          "channel": "Android channel (optional)"
+        },
+        "data_description": {
+          "limit": "0 sends without replacing previous messages. This does not enable an alarm or special sound.",
+          "enabled": "When disabled, sends to this category fail with an explicit error.",
+          "channel": "Enter a channel name or leave blank for the default. Choose its sound on the phone."
+        }
+      },
+      "add": {
+        "title": "Add category",
+        "description": "The name becomes a permanent key. For example, “Garage door” becomes “garage_door”. You may allocate up to {free} slots.",
+        "data": {
+          "name": "Category name",
+          "limit": "Notification slots",
+          "enabled": "Enabled",
+          "channel": "Android channel (optional)"
+        },
+        "data_description": {
+          "limit": "0 sends without replacing previous messages. This does not enable an alarm or special sound.",
+          "enabled": "When disabled, sends to this category fail with an explicit error.",
+          "channel": "Enter a channel name or leave blank for the default. Choose its sound on the phone."
+        }
+      },
+      "confirm_delete": {
+        "title": "Delete {name}?",
+        "description": "Actions using {key} will report an error. Existing notifications stay on your phone.",
+        "data": {
+          "confirm": "Confirm deletion"
         }
       }
     },
     "error": {
       "unavailable": "The phone action is no longer available.",
       "duplicate_phone": "This phone already has a destination.",
-      "bad_limit": "Enter an integer from 1 to 100."
+      "bad_limit": "Enter an integer from 1 to 100.",
+      "bad_category": "Enter a name of at most 60 characters containing letters or numbers.",
+      "duplicate_category": "Name or key in use. The key generale is reserved.",
+      "bad_category_limit": "Choose an integer from 0 to 100.",
+      "over_budget": "Phone limit exceeded. Reduce allocations or increase the phone limit."
     },
     "abort": {
-      "no_phones": "No notify.mobile_app_ actions are available. Register a phone in the Companion app."
+      "no_phones": "No notify.mobile_app_ actions are available. Register a phone in the Companion app.",
+      "cancelled": "Deletion cancelled.",
+      "category_missing": "Category no longer exists. Reopen settings."
     }
   },
   "services": {
@@ -72,6 +143,10 @@
         "bypass": {
           "name": "Bypass rotation",
           "description": "Preserve original data without consuming a slot."
+        },
+        "category": {
+          "name": "Category",
+          "description": "Select an enabled category key or type a custom one from destination settings. Leave empty for general messages."
         }
       }
     }
@@ -79,6 +154,12 @@
   "exceptions": {
     "phone_unavailable": {
       "message": "The action {phone} is unavailable. Check the phone binding in the integration settings."
+    },
+    "category_unknown": {
+      "message": "Category {category} does not exist for {destination}. Check the key in settings."
+    },
+    "category_disabled": {
+      "message": "Category {category} is disabled for {destination}."
     }
   }
 }

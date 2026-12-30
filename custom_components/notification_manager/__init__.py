@@ -10,6 +10,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import service
 from homeassistant.helpers.storage import Store
 
+from .categories import normalize
 from .const import DOMAIN
 from .rotation import Rotation
 
@@ -30,6 +31,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
         entity_domain=Platform.NOTIFY,
         schema={
             vol.Required("message"): cv.string,
+            vol.Optional("category"): cv.string,
             vol.Optional("title"): cv.string,
             vol.Optional("data"): dict,
             vol.Optional("bypass", default=False): cv.boolean,
@@ -41,11 +43,14 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     store = _store(hass, entry)
+    options = normalize(entry.options)
     entry.runtime_data = Rotation(
         entry.entry_id,
-        int(entry.options["limit"]),
+        options["limit"],
         await store.async_load(),
         store.async_save,
+        categories=options["categories"],
+        general_channel=options.get("channel", ""),
     )
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True

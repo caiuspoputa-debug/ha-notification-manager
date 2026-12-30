@@ -8,12 +8,12 @@
         "data": {
           "name": "Numele destinației",
           "phone": "Telefonul din aplicația Companion",
-          "limit": "Locuri pentru notificări obișnuite"
+          "limit": "Locuri pentru Generale"
         },
         "data_description": {
           "name": "Un nume scurt, de exemplu Alex. Îl păstrezi și când schimbi telefonul.",
           "phone": "Alege acțiunea disponibilă pe telefonul destinatarului.",
-          "limit": "La limita 3, mesajul 4 îl înlocuiește pe 1. Mesajele protejate sunt separate. Limita nu numără mesajele necitite."
+          "limit": "Mesajele fără categorie folosesc aceste locuri. După salvare, configurează categoriile din rotița destinației."
         }
       }
     },
@@ -31,25 +31,96 @@
   "options": {
     "step": {
       "init": {
-        "title": "Setări pentru {name}",
-        "description": "Poți schimba telefonul sau limita. Entitatea rămâne aceeași. Mesajele deja afișate nu se șterg.",
+        "title": "Notificări pentru {name}",
+        "description": "Sunt alocate {used} din {total} locuri, inclusiv {general} pentru Generale. Categoriile cu limita 0 nu ocupă locuri.",
+        "menu_options": {
+          "destination": "Telefon, limită totală și Generale",
+          "add": "Adaugă o categorie",
+          "select": "Vezi sau modifică o categorie",
+          "delete": "Șterge o categorie"
+        }
+      },
+      "destination": {
+        "title": "Telefon și limite",
+        "description": "Categoriile active folosesc {reserved} locuri în plus față de Generale. Schimbarea limitei nu șterge notificările deja afișate.",
         "data": {
           "phone": "Telefonul din aplicația Companion",
-          "limit": "Locuri pentru notificări obișnuite"
+          "limit": "Locuri pentru Generale",
+          "total_limit": "Limita totală pe telefon",
+          "channel": "Canal Android (opțional)"
         },
         "data_description": {
           "phone": "Alege acțiunea disponibilă pe telefonul destinatarului.",
-          "limit": "La limita 3, mesajul 4 îl înlocuiește pe 1. Mesajele protejate sunt separate. Limita nu numără mesajele necitite."
+          "limit": "Între 1 și 100. Se aplică mesajelor fără categorie.",
+          "total_limit": "Între 1 și 100. Suma limitelor active trebuie să se încadreze aici.",
+          "channel": "Scrie numele canalului. Câmpul gol păstrează canalul implicit. Sunetul se alege din setările telefonului."
+        }
+      },
+      "select": {
+        "title": "Vezi sau modifică o categorie",
+        "description": "Lista arată numele, codul pentru automatizări și limita. ∞ înseamnă fără rotație. OFF indică o categorie dezactivată.",
+        "data": {
+          "category": "Categorie"
+        }
+      },
+      "delete": {
+        "title": "Șterge o categorie",
+        "description": "Lista arată numele, codul pentru automatizări și limita. ∞ înseamnă fără rotație. OFF indică o categorie dezactivată.",
+        "data": {
+          "category": "Categorie"
+        }
+      },
+      "edit": {
+        "title": "Modifică o categorie",
+        "description": "În automatizări folosește `category: {key}`. Codul rămâne același dacă schimbi numele. Poți aloca până la {free} locuri.",
+        "data": {
+          "name": "Numele categoriei",
+          "limit": "Locuri pentru notificări",
+          "enabled": "Categorie activă",
+          "channel": "Canal Android (opțional)"
+        },
+        "data_description": {
+          "limit": "La 0, mesajele se trimit fără înlocuire. Limita 0 nu activează o alarmă sau un sunet special.",
+          "enabled": "Dacă o dezactivezi, integrarea refuză trimiterile către această categorie și raportează o eroare.",
+          "channel": "Scrie numele canalului. Câmpul gol păstrează canalul implicit. Sunetul se alege din setările telefonului."
+        }
+      },
+      "add": {
+        "title": "Adaugă o categorie",
+        "description": "Codul se generează din nume. De exemplu, „Ușa garajului” devine „usa_garajului”. Poți aloca până la {free} locuri.",
+        "data": {
+          "name": "Numele categoriei",
+          "limit": "Locuri pentru notificări",
+          "enabled": "Categorie activă",
+          "channel": "Canal Android (opțional)"
+        },
+        "data_description": {
+          "limit": "La 0, mesajele se trimit fără înlocuire. Limita 0 nu activează o alarmă sau un sunet special.",
+          "enabled": "Dacă o dezactivezi, integrarea refuză trimiterile către această categorie și raportează o eroare.",
+          "channel": "Scrie numele canalului. Câmpul gol păstrează canalul implicit. Sunetul se alege din setările telefonului."
+        }
+      },
+      "confirm_delete": {
+        "title": "Ștergi categoria {name}?",
+        "description": "Acțiunile care folosesc codul {key} vor raporta o eroare. Mesajele deja afișate rămân pe telefon.",
+        "data": {
+          "confirm": "Confirm ștergerea"
         }
       }
     },
     "error": {
       "unavailable": "Acțiunea telefonului nu mai este disponibilă.",
       "duplicate_phone": "Acest telefon are deja o destinație configurată.",
-      "bad_limit": "Alege un număr întreg între 1 și 100."
+      "bad_limit": "Alege un număr întreg între 1 și 100.",
+      "bad_category": "Alege un nume de cel mult 60 de caractere, cu litere sau cifre.",
+      "duplicate_category": "Numele sau codul este deja folosit. Generale este rezervat.",
+      "bad_category_limit": "Alege un număr întreg între 0 și 100.",
+      "over_budget": "Ai depășit limita telefonului. Redu locurile alocate sau mărește limita totală."
     },
     "abort": {
-      "no_phones": "Nu există acțiuni notify.mobile_app_ disponibile. Înregistrează telefonul în aplicația Companion."
+      "no_phones": "Nu există acțiuni notify.mobile_app_ disponibile. Înregistrează telefonul în aplicația Companion.",
+      "cancelled": "Ștergerea a fost anulată.",
+      "category_missing": "Categoria nu mai există. Redeschide setările."
     }
   },
   "services": {
@@ -72,6 +143,10 @@
         "bypass": {
           "name": "Trimite în afara rotației",
           "description": "Păstrează datele originale și nu consumă un loc."
+        },
+        "category": {
+          "name": "Categorie",
+          "description": "Alege codul categoriei active sau scrie un cod propriu din setările destinației. Câmpul gol folosește Generale."
         }
       }
     }
@@ -79,6 +154,12 @@
   "exceptions": {
     "phone_unavailable": {
       "message": "Acțiunea {phone} nu este disponibilă. Verifică telefonul asociat în setările integrării."
+    },
+    "category_unknown": {
+      "message": "Categoria {category} nu există pentru {destination}. Verifică identificatorul în setări."
+    },
+    "category_disabled": {
+      "message": "Categoria {category} este dezactivată pentru {destination}."
     }
   }
 }

@@ -48,6 +48,14 @@ def bypass_rotation(message: str, data: Mapping[str, Any]) -> bool:
     return False
 
 
+class CategoryError(ValueError):
+    """A requested category is missing or switched off."""
+
+
+def _cursor(value: Any, limit: int) -> int:
+    return value % limit if limit and type(value) is int and value >= 0 else 0
+
+
 class Rotation:
     """Serialize sends for one phone and advance only after HA accepts a send."""
 
@@ -56,14 +64,26 @@ class Rotation:
         key: str,
         limit: int,
         saved: Mapping[str, Any] | None,
-        persist: Callable[[dict[str, int]], Awaitable[None]],
+        persist: Callable[[dict[str, Any]], Awaitable[None]],
+        *,
+        categories: Mapping[str, Mapping[str, Any]] | None = None,
+        general_channel: str = "",
     ) -> None:
         if not key or limit < 1:
             raise ValueError("Invalid rotation settings")
         self.prefix = "hanm_" + key.lower()
         self.limit = limit
-        cursor = saved.get("cursor") if isinstance(saved, Mapping) else None
-        self.cursor = cursor % limit if type(cursor) is int and cursor >= 0 else 0
+        state = saved if isinstance(saved, Mapping) else {}
+        self.cursor = _cursor(state.get("cursor"), limit)
+        self.categories = categories or {}
+        self.general_channel = general_channel
+        previous = state.get("categories")
+        if not isinstance(previous, Mapping):
+            previous = {}
+        self.cursors = {
+            key: _cursor(previous.get(key), item["limit"])
+            for key, item in self.categories.items()
+        }
         self._persist = persist
         self._lock = asyncio.Lock()
 
@@ -74,7 +94,13 @@ class Rotation:
         title: str | None = None,
         data: Mapping[str, Any] | None = None,
         bypass: bool = False,
+        category: str = "",
     ) -> None:
+        item = self.categories.get(category) if category else None
+        if category and item is None:
+            raise CategoryError("category_unknown")
+        if item and not item["enabled"]:
+            raise CategoryError("category_disabled")
         options = deepcopy(dict(data or {}))
         payload: dict[str, Any] = {"message": message}
         if title is not None:
@@ -85,9 +111,30 @@ class Rotation:
             # Critical alerts do not wait behind queued ordinary messages.
             await deliver(payload)
             return
+        size = item["limit"] if item else self.limit
+        channel = item.get("channel") if item else self.general_channel
+        if channel:
+            options.setdefault("channel", channel)
+        if not size or bypass_rotation(message, options):
+            if options or data is not None:
+                payload["data"] = options
+            await deliver(payload)
+            return
         async with self._lock:
-            options["tag"] = f"{self.prefix}_{self.cursor + 1}"
+            prefix = self.prefix
+            position = self.cursor
+            if item:
+                prefix = f"{self.prefix}_{category}"
+                position = self.cursors[category]
+                options["group"] = prefix
+            options["tag"] = f"{prefix}_{position + 1}"
             payload["data"] = options
             await deliver(payload)
-            self.cursor = (self.cursor + 1) % self.limit
-            await self._persist({"cursor": self.cursor})
+            if item:
+                self.cursors[category] = (position + 1) % size
+            else:
+                self.cursor = (position + 1) % size
+            snapshot: dict[str, Any] = {"cursor": self.cursor}
+            if self.categories:
+                snapshot["categories"] = self.cursors.copy()
+            await self._persist(snapshot)

@@ -10,6 +10,21 @@ send:
       selector:
         text:
           multiline: true
+    category:
+      required: false
+      example: poarta
+      selector:
+        select:
+          mode: dropdown
+          custom_value: true
+          options:
+            - generale
+            - poarta
+            - frigate
+            - sonerie
+            - sistem
+            - inundatie
+            - incendiu
     title:
       selector:
         text:
