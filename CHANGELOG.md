@@ -1,3 +1,8 @@
+## 1.2.1
+
+- În **Automatizări și categorii**, butonul **Schimbă** deschide alegerea categoriei. **Salvează** aplică modificarea după bifarea confirmării. Niciunul dintre butoane nu trimite notificări.
+- Etichetele sunt disponibile în română și engleză. Actualizarea păstrează automatizările, destinațiile, categoriile, limitele și contoarele.
+
 ## 1.2.0
 
 - Meniul **Automatizări și categorii** identifică notificările fiecărui telefon din automations.yaml, inclusiv în automatizările oprite. Mesajele din Generale sunt evidențiate.

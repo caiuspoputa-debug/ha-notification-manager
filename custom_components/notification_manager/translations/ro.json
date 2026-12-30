@@ -110,6 +110,7 @@
       },
       "automations": {
         "title": "Automatizări și categorii",
+        "submit": "Schimbă",
         "description": "**{name}** · {count} automatizări, dintre care {general} folosesc Generale.\n\n⚪ Generale apare prima în listă. ƒ YAML indică o categorie calculată. Același nume poate apărea separat pentru zi și noapte. × arată câte acțiuni se modifică împreună. Sunt incluse și automatizările oprite.",
         "data": {
           "automation": "Automatizare și categorie actuală"
@@ -117,6 +118,7 @@
       },
       "assign": {
         "title": "Schimbă categoria",
+        "submit": "Salvează",
         "description": "**{automation}**\n\nTelefon **{name}** · Categoria actuală **{current}** · Acțiuni **{count}**\n\nCanal explicit **{channel}**. Acest canal are prioritate și rămâne neschimbat. Alegerea se salvează în automatizare numai pentru acest telefon. ↩ YAML restabilește regula comună când este disponibilă.",
         "data": {
           "category": "Categoria dorită",

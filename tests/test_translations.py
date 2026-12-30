@@ -11,6 +11,16 @@ ROOT = (
 
 
 class TranslationTests(unittest.TestCase):
+    def test_assignment_buttons(self):
+        for locale, change, save in [
+            ("ro", "Schimbă", "Salvează"),
+            ("en", "Change", "Save"),
+        ]:
+            file = ROOT / "translations" / f"{locale}.json"
+            steps = json.loads(file.read_text(encoding="utf-8"))["options"]["step"]
+            self.assertEqual(steps["automations"]["submit"], change)
+            self.assertEqual(steps["assign"]["submit"], save)
+
     def test_step_titles_and_placeholders(self):
         default = json.loads((ROOT / "strings.json").read_text(encoding="utf-8"))
         for file in (ROOT / "translations").glob("*.json"):

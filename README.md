@@ -6,8 +6,8 @@ Integrare personalizată pentru Home Assistant și aplicația Companion. Fiecare
 
 1. În **Setări → Dispozitive și servicii → HA Notification Manager**, apasă rotița telefonului. Dacă ai nevoie de o categorie nouă, creeaz-o mai întâi cu **Adaugă o categorie**.
 2. Deschide **Automatizări și categorii**. Lista se reconstruiește când o deschizi și include automatizările dezactivate. Cele din Generale apar primele, marcate cu ⚪. Un mesaj fără o categorie explicită se află tot aici.
-3. Alege automatizarea. Dacă folosește canale ori categorii diferite, de exemplu zi și noapte, alege rândul dorit. Numărul de lângă × arată câte acțiuni similare vor fi modificate împreună.
-4. Verifică telefonul și canalul, alege categoria activă, bifează confirmarea și salvează. La următoarea rulare se aplică noua categorie. Dacă editorul YAML era deja deschis, reîncarcă pagina înainte de alte editări.
+3. Alege automatizarea. Dacă folosește canale ori categorii diferite, de exemplu zi și noapte, alege rândul dorit. Numărul de lângă × arată câte acțiuni similare vor fi modificate împreună. Apasă **Schimbă** pentru a deschide alegerea categoriei.
+4. Verifică telefonul și canalul, alege categoria activă, bifează confirmarea și apasă **Salvează**. Acești pași nu trimit notificări. La următoarea rulare se aplică noua categorie. Dacă editorul YAML era deja deschis, reîncarcă pagina înainte de alte editări.
 
 **Ce se schimbă în YAML?** Pentru un singur destinatar se actualizează câmpul `data.category` al acțiunii `notification_manager.send`. Pentru o acțiune comună sau o categorie calculată, `data.category_by_target` păstrează alegerea pentru fiecare telefon separat. Opțiunea **↩ YAML** revine la regula comună. De exemplu, această acțiune trimite în categoria Sistem doar pentru Alex, iar pentru Sam folosește Generale.
 

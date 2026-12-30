@@ -110,6 +110,7 @@
       },
       "automations": {
         "title": "Automations and categories",
+        "submit": "Change",
         "description": "**{name}** · {count} automations, {general} using General.\n\n⚪ General appears first. ƒ YAML means a template. Different channels and categories such as day and night have separate entries. × is the number of actions edited together. Disabled automations are included.",
         "data": {
           "automation": "Automation and current category"
@@ -117,6 +118,7 @@
       },
       "assign": {
         "title": "Change category",
+        "submit": "Save",
         "description": "**{automation}**\n\nPhone **{name}** · Current category **{current}** · Actions **{count}**\n\nExplicit channel **{channel}**. An explicit channel takes priority and stays unchanged. The change is saved in this automation for this phone only. ↩ YAML restores the original shared rule where available.",
         "data": {
           "category": "New category",
