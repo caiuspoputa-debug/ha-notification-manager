@@ -4,9 +4,11 @@ import asyncio
 import pathlib
 import shutil
 import tempfile
+from types import SimpleNamespace
 
 from homeassistant import config_entries, core, loader
 from homeassistant.components.notify.const import NOTIFY_SERVICE_SCHEMA
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import (
     area_registry,
     device_registry,
@@ -95,6 +97,21 @@ async def main():
 
         first = await add("alpha")
         await add("beta")
+        # Simulate the real notify service mapping. The display name need not
+        # match the service, and the second phone must never receive control data.
+        hass.config.language = "ro"
+        hass.data["mobile_app"] = {
+            "notify": SimpleNamespace(
+                registered_targets={
+                    "mobile_app_alpha": "one",
+                    "mobile_app_beta": "two",
+                }
+            ),
+            "config_entries": {
+                "one": SimpleNamespace(entry_id="a", data={"os_name": "Android"}),
+                "two": SimpleNamespace(entry_id="b", data={"os_name": "iOS"}),
+            },
+        }
         import copy
 
         import yaml
@@ -147,6 +164,8 @@ async def main():
             hass, "ro", "options", ["notification_manager"]
         )
         prefix = "component.notification_manager.options.step."
+        assert labels[prefix + "init.menu_options.finish"] == "Finalizare"
+        assert "Android" in labels[prefix + "init.menu_options.retry"]
         original_options = copy.deepcopy(dict(first.options))
         for choice in ("add", "destination"):
             flow = await hass.config_entries.options.async_init(first.entry_id)
@@ -168,11 +187,127 @@ async def main():
             assert labels[f"{prefix}{next_step}.submit"] == next_label
             if choice == "delete":
                 result = await step(flow, {"confirm": False})
-                assert result["reason"] == "cancelled"
+                assert result["type"] == "menu"
+                result = await step(result, {"next_step_id": "finish"})
+                assert result["type"] == "create_entry"
             else:
                 hass.config_entries.options.async_abort(flow["flow_id"])
             assert first.options == original_options and not apps
         print("PASS category action labels and cancellation without changes")
+
+        def category(name, channel=""):
+            return {"name": name, "limit": 1, "enabled": True, "channel": channel}
+
+        async def open_step(f, what):
+            assert f["type"] == "menu" and "finish" in f["menu_options"]
+            return await step(f, {"next_step_id": what})
+
+        async def remove(f, key):
+            f = await open_step(f, "delete")
+            f = await step(f, {"category": key})
+            assert f["step_id"] == "confirm_delete"
+            assert "channel" in f["description_placeholders"]
+            return await step(f, {"confirm": True})
+
+        initial_file = path.read_bytes()
+        f = await hass.config_entries.options.async_init(first.entry_id)
+        flow_id = f["flow_id"]
+        f = await step(await open_step(f, "add"), category("Curte Nord"))
+        assert f["menu_options"][0] == "add"
+        assert f["flow_id"] == flow_id
+        assert len(apps) == 1 and apps[0]["data"] == {"channel": "Curte Nord"}
+        assert apps[0]["message"] == "Categoria „Curte Nord” a fost creată."
+        assert (
+            hass.states.get("notify.alpha").attributes["categories"]["curte_nord"][
+                "channel"
+            ]
+            == "Curte Nord"
+        )
+        f = await step(await open_step(f, "add"), category("Udare", "curte_nord"))
+        f = await step(await open_step(f, "select"), {"category": "udare"})
+        f = await step(f, category("Udare gazon", "curte_nord"))
+        assert f["menu_options"][0] == "select"
+        assert first.options["categories"]["udare"]["name"] == "Udare gazon"
+        f = await remove(f, "curte_nord")
+        assert len(apps) == 1 and f["menu_options"][0] == "delete"
+        f = await remove(f, "udare")
+        assert len(apps) == 2 and apps[-1]["message"] == "remove_channel"
+        assert apps[-1]["data"]["channel"] == "curte_nord"
+        f = await step(await open_step(f, "add"), category("Alarm", "alarm_stream"))
+        f = await remove(f, "alarm")
+        f = await step(await open_step(f, "add"), category("Standard", "General"))
+        f = await remove(f, "standard")
+        assert len(apps) == 2
+        f = await step(
+            await open_step(f, "destination"),
+            {
+                "phone": "mobile_app_alpha",
+                "limit": 3,
+                "total_limit": 50,
+                "channel": "",
+            },
+        )
+        assert f["menu_options"][0] == "destination"
+        assert hass.states.get("notify.alpha").attributes["total_limit"] == 50
+        await open_step(f, "finish")
+        assert all(t[0] == "mobile_app_alpha" for t in log)
+        assert len(apps) == 2 and initial_file == path.read_bytes()
+        assert first.runtime_data.cursor == 0
+        print("PASS immediate edits, repeated actions, protected and shared channels")
+
+        beta = next(
+            e
+            for e in hass.config_entries.async_entries("notification_manager")
+            if e != first
+        )
+        f = await hass.config_entries.options.async_init(beta.entry_id)
+        f = await step(await open_step(f, "add"), category("iOS test", "Test"))
+        f = await remove(f, "ios_test")
+        await open_step(f, "finish")
+        assert len(apps) == 2
+        print("PASS iOS isolation")
+        apps.clear()
+        log.clear()
+        f = await hass.config_entries.options.async_init(first.entry_id)
+        hass.services.async_remove("notify", "mobile_app_alpha")
+        f = await step(await open_step(f, "add"), category("Piscină"))
+        assert f["menu_options"][0] == "retry" and not apps
+        assert "piscina" in first.options["categories"]
+        hass.services.async_register(
+            "notify", "mobile_app_alpha", capture, schema=NOTIFY_SERVICE_SCHEMA
+        )
+        f = await open_step(f, "retry")
+        assert "retry" not in f["menu_options"]
+        assert len(apps) == 1 and apps[0]["data"]["channel"] == "Piscină"
+
+        async def reject(call):
+            raise HomeAssistantError("Simulated unavailable push service")
+
+        hass.services.async_remove("notify", "mobile_app_alpha")
+        hass.services.async_register(
+            "notify", "mobile_app_alpha", reject, schema=NOTIFY_SERVICE_SCHEMA
+        )
+        f = await step(await open_step(f, "select"), {"category": "piscina"})
+        f = await step(f, category("Piscină", "Afară"))
+        assert "retry" in f["menu_options"] and len(apps) == 1
+        hass.services.async_remove("notify", "mobile_app_alpha")
+        hass.services.async_register(
+            "notify", "mobile_app_alpha", capture, schema=NOTIFY_SERVICE_SCHEMA
+        )
+        f = await open_step(f, "retry")
+        assert [d["data"]["channel"] for d in apps] == ["Piscină", "Afară", "Piscină"]
+        assert apps[-1]["message"] == "remove_channel"
+        assert apps[-2]["message"] != "remove_channel"
+        f = await remove(f, "piscina")
+        assert len(apps) == 4 and apps[-1]["data"]["channel"] == "Afară"
+        hass.config_entries.options.async_abort(f["flow_id"])
+        assert "piscina" not in first.options["categories"]
+        assert await hass.config_entries.async_reload(first.entry_id)
+        assert len(apps) == 4 and all(t[0] == "mobile_app_alpha" for t in log)
+        assert initial_file == path.read_bytes()
+        print("PASS unavailable phone, retry, channel change, close and reload")
+        apps.clear()
+        log.clear()
 
         async def assign(alias, category):
             f = await hass.config_entries.options.async_init(first.entry_id)
@@ -180,16 +315,14 @@ async def main():
             f = await step(f, {"next_step_id": "automations"})
             assert f["step_id"] == "automations"
             choices = next(iter(f["data_schema"].schema.values())).config["options"]
-            k = next(
-                c["value"]
-                for c in choices
-                if c["label"].endswith(" — " + alias)
-            )
+            k = next(c["value"] for c in choices if c["label"].endswith(" — " + alias))
             f = await step(f, {"automation": k})
             before = path.read_bytes()
             f = await step(f, {"category": category, "confirm": False})
             assert f["errors"] and before == path.read_bytes()
             f = await step(f, {"category": category, "confirm": True})
+            assert f["type"] == "menu" and f["menu_options"][0] == "automations"
+            f = await open_step(f, "finish")
             assert f["type"] == "create_entry"
 
         await assign("Room", "poarta")

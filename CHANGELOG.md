@@ -1,3 +1,9 @@
+## 1.3.0
+
+- Meniul telefonului rămâne deschis după salvare, asociere sau ștergere. Ultima operație apare prima și poți închide sesiunea cu **Finalizare**.
+- Un canal Android personalizat nou primește o notificare de creare. Eliminarea ultimei asocieri din manager trimite comanda de ștergere doar telefonului respectiv. Canalele interne, cele partajate și cele pentru alarme sunt protejate.
+- Dacă serviciul Companion este indisponibil, poți reîncerca sincronizarea din același meniu. Instalarea și repornirea nu generează notificări de configurare.
+
 ## 1.2.2
 
 - Toate formularele folosesc acum butoane potrivite acțiunii, în română și engleză. Pentru o categorie existentă, **Modifică** deschide detaliile, iar **Salvează** aplică schimbările.

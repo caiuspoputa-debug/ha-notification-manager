@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
+import asyncio
+import logging
+
 import probatio as vol
+from aiohttp import ClientError
 from homeassistant import config_entries
 from homeassistant.core import callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.selector import (
     NumberSelector,
     NumberSelectorConfig,
@@ -18,7 +23,33 @@ from homeassistant.util import slugify
 from . import automation_edit
 from .associations import AssociationError, Group
 from .categories import GENERAL, allocated, normalize
+from .channels import ChannelChange, changes, channel_id
 from .const import DEFAULT_LIMIT, DOMAIN, MAX_LIMIT, MOBILE_PREFIX
+
+_LOGGER = logging.getLogger(__name__)
+
+
+def _registration(hass, phone):
+    """Resolve the actual notify target, never guess an OS from the phone's name."""
+    app = hass.data.get("mobile_app", {})
+    targets = getattr(app.get("notify"), "registered_targets", None) or {}
+    if phone in targets:
+        return app.get("config_entries", {}).get(targets[phone])
+    # Fallback for older versions and unavailable notify services.
+    matches = [
+        entry
+        for entry in hass.config_entries.async_entries("mobile_app")
+        if entry.data.get("device_name")
+        and slugify(MOBILE_PREFIX + entry.data["device_name"]) == phone
+    ]
+    return matches[0] if len(matches) == 1 else None
+
+
+def _android_id(hass, phone):
+    entry = _registration(hass, phone)
+    if entry and str(entry.data.get("os_name", "")).lower() == "android":
+        return entry.entry_id
+    return None
 
 
 def _phones(hass) -> list[str]:
@@ -120,25 +151,39 @@ class ManagerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         )
 
 
-class ManagerOptionsFlow(config_entries.OptionsFlowWithReload):
-    """One edit at a time. The key stays stable when a category is renamed."""
+class ManagerOptionsFlow(config_entries.OptionsFlow):
+    """Commit each explicit save. The menu stays open until Finish."""
 
     _selected: str = ""
     _routes: list[Group]
     _route: Group
+    _snapshot: dict
+    _pending: list[ChannelChange]
+    _phone_id: str | None = None
+
+    def __init__(self):
+        super().__init__()
+        self._pending = []
 
     @property
     def settings(self):
         return normalize(self.config_entry.options)
 
-    def _save(self, options):
-        return self.async_create_entry(title="", data=options)
-
     async def async_step_init(self, user_input=None):
+        return self._menu()
+
+    def _menu(self, repeat="", status=""):
         opts = self.settings
         menu = ["automations", "destination", "add"]
         if opts["categories"]:
             menu.extend(["select", "delete"])
+        if repeat in menu:
+            menu.remove(repeat)
+            menu.insert(0, repeat)
+        if self._pending:
+            menu.insert(0, "retry")
+            status = "⚠ Android · " + ", ".join(c.channel for c in self._pending)
+        menu.append("finish")
         return self.async_show_menu(
             step_id="init",
             menu_options=menu,
@@ -147,8 +192,94 @@ class ManagerOptionsFlow(config_entries.OptionsFlowWithReload):
                 "used": str(allocated(opts)),
                 "total": str(opts["total_limit"]),
                 "general": str(opts["limit"]),
+                "status": status,
             },
         )
+
+    async def async_step_finish(self, user_input=None):
+        # HA receives the live settings, not a stale copy from the first screen.
+        return self.async_create_entry(title="", data=dict(self.config_entry.options))
+
+    async def _send_pending(self):
+        phone = self.settings["phone"]
+        while self._pending:
+            if not self._pending[0].applicable(self.settings):
+                self._pending.pop(0)
+                continue
+            if (
+                not self._phone_id
+                or not phone.startswith(MOBILE_PREFIX)
+                or _android_id(self.hass, phone) != self._phone_id
+                or not self.hass.services.has_service("notify", phone)
+            ):
+                return
+            try:
+                async with asyncio.timeout(10):
+                    await self.hass.services.async_call(
+                        "notify",
+                        phone,
+                        self._pending[0].payload(self.hass.config.language),
+                        blocking=True,
+                    )
+            except (HomeAssistantError, ClientError, OSError, ValueError) as err:
+                _LOGGER.warning(
+                    "Android channel sync failed for notify.%s (%s)",
+                    phone,
+                    type(err).__name__,
+                )
+                return
+            self._pending.pop(0)
+
+    async def async_step_retry(self, user_input=None):
+        async with self._edit_lock():
+            if self.settings != self._snapshot:
+                return self.async_abort(reason="changed")
+            await self._send_pending()
+        return self._menu(status="✓ Android")
+
+    def _edit_lock(self):
+        return self.hass.data.setdefault(DOMAIN + ".options_lock", asyncio.Lock())
+
+    async def _save(self, options, repeat):
+        entry = self.config_entry
+        async with self._edit_lock():
+            before = self.settings
+            if self._snapshot != before:
+                return self.async_abort(reason="changed")
+            if options == before:
+                return self._menu(repeat, "✓")
+            old_options = dict(entry.options)
+            loaded = entry.state == config_entries.ConfigEntryState.LOADED
+            self.hass.config_entries.async_update_entry(entry, options=options)
+            try:
+                applied = not loaded or await self.hass.config_entries.async_reload(
+                    entry.entry_id
+                )
+            except Exception:
+                _LOGGER.exception("Cannot reload notification manager settings")
+                applied = False
+            if not applied:
+                self.hass.config_entries.async_update_entry(entry, options=old_options)
+                self.hass.config_entries.async_schedule_reload(entry.entry_id)
+                return self.async_abort(reason="not_loaded")
+            self._snapshot = self.settings
+            phone = options["phone"]
+            phone_id = _android_id(self.hass, phone)
+            if phone_id != self._phone_id or phone != before["phone"]:
+                self._pending.clear()
+            self._phone_id = phone_id
+            if phone_id:
+                # Pending work is local to this session. Undoing a change
+                # supersedes its pending command before another attempt.
+                delta = changes(before, options)
+                changed_ids = {channel_id(c.channel) for c in delta}
+                self._pending = [
+                    c for c in self._pending if channel_id(c.channel) not in changed_ids
+                ]
+                self._pending.extend(delta)
+                self._pending.sort(key=lambda c: c.remove)
+                await self._send_pending()
+        return self._menu(repeat, "✓")
 
     def _category_label(self, code):
         if code == GENERAL:
@@ -176,6 +307,7 @@ class ManagerOptionsFlow(config_entries.OptionsFlowWithReload):
                 return self.async_abort(reason="changed")
             self._route = self._routes[int(key)]
             return await self.async_step_assign()
+        self._snapshot = self.settings
         try:
             self._routes = await automation_edit.async_groups(
                 self.hass, self.config_entry
@@ -235,18 +367,21 @@ class ManagerOptionsFlow(config_entries.OptionsFlowWithReload):
             if not user_input["confirm"]:
                 errors["confirm"] = "need_confirmation"
             elif value == route.category and "{{" not in value:
-                return self.async_abort(reason="unchanged")
+                return self._menu("automations")
             else:
                 try:
-                    await automation_edit.async_apply(
-                        self.hass,
-                        self.config_entry,
-                        route,
-                        None if value == "@yaml" else value,
-                    )
+                    async with self._edit_lock():
+                        if self.settings != self._snapshot:
+                            return self.async_abort(reason="changed")
+                        await automation_edit.async_apply(
+                            self.hass,
+                            self.config_entry,
+                            route,
+                            None if value == "@yaml" else value,
+                        )
                 except AssociationError as err:
                     return self.async_abort(reason=str(err))
-                return self._save(dict(self.config_entry.options))
+                return self._menu("automations", "✓")
         opt = user_input["category"] if user_input else route.category
         field = (
             vol.Required("category", default=opt)
@@ -282,6 +417,8 @@ class ManagerOptionsFlow(config_entries.OptionsFlowWithReload):
         if not phones:
             return self.async_abort(reason="no_phones")
         opts = self.settings
+        if user_input is None:
+            self._snapshot = opts
         errors = {}
         if user_input is not None:
             errors = _errors(self.hass, user_input, self.config_entry)
@@ -295,7 +432,7 @@ class ManagerOptionsFlow(config_entries.OptionsFlowWithReload):
                     channel=user_input.get("channel", "").strip(),
                 )
                 if allocated(opts) <= opts["total_limit"]:
-                    return self._save(opts)
+                    return await self._save(opts, "destination")
                 errors["total_limit"] = "over_budget"
         values = user_input if user_input is not None else opts
         fields = dict(_schema(phones, values).schema)
@@ -309,7 +446,8 @@ class ManagerOptionsFlow(config_entries.OptionsFlowWithReload):
         )
 
     def _pick(self, step):
-        categories = self.settings["categories"]
+        self._snapshot = self.settings
+        categories = self._snapshot["categories"]
         choices = [
             {
                 "value": key,
@@ -338,12 +476,14 @@ class ManagerOptionsFlow(config_entries.OptionsFlowWithReload):
         return await self.async_step_edit()
 
     async def async_step_add(self, user_input=None):
-        return self._category_form("add", user_input)
+        if user_input is None:
+            self._snapshot = self.settings
+        return await self._category_form("add", user_input)
 
     async def async_step_edit(self, user_input=None):
-        return self._category_form("edit", user_input)
+        return await self._category_form("edit", user_input)
 
-    def _category_form(self, step, user_input):
+    async def _category_form(self, step, user_input):
         opts = self.settings
         cats = opts["categories"]
         adding = step == "add"
@@ -374,13 +514,16 @@ class ManagerOptionsFlow(config_entries.OptionsFlowWithReload):
             elif user_input["enabled"] and size > free:
                 errors["limit"] = "over_budget"
             if not errors:
+                channel = user_input.get("channel", "").strip()
+                if adding and not channel and _android_id(self.hass, opts["phone"]):
+                    channel = name
                 cats[key] = {
                     "name": name,
                     "limit": int(size),
                     "enabled": user_input["enabled"],
-                    "channel": user_input.get("channel", "").strip(),
+                    "channel": channel,
                 }
-                return self._save(opts)
+                return await self._save(opts, "add" if adding else "select")
         values = user_input if user_input is not None else current or {}
         schema = {
             vol.Required("name", default=values.get("name", "")): str,
@@ -414,10 +557,14 @@ class ManagerOptionsFlow(config_entries.OptionsFlowWithReload):
         if user_input is not None:
             if user_input["confirm"]:
                 del opts["categories"][self._selected]
-                return self._save(opts)
-            return self.async_abort(reason="cancelled")
+                return await self._save(opts, "delete")
+            return self._menu("delete")
         return self.async_show_form(
             step_id="confirm_delete",
             data_schema=vol.Schema({vol.Required("confirm", default=False): bool}),
-            description_placeholders={"key": self._selected, "name": item["name"]},
+            description_placeholders={
+                "key": self._selected,
+                "name": item["name"],
+                "channel": item.get("channel") or "General",
+            },
         )

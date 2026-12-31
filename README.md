@@ -2,7 +2,22 @@
 
 Integrare personalizată pentru Home Assistant și aplicația Companion. Fiecare telefon primește o destinație stabilă și un număr de locuri pentru notificări obișnuite. Dacă schimbi telefonul, poți păstra aceeași entitate în automatizări.
 
-## Automatizări și categorii în 1.2.0
+## Mai multe modificări în aceeași fereastră · 1.3.0
+
+Apasă rotița telefonului. După o salvare sau o ștergere confirmată, revii în meniul aceluiași telefon. Operația pe care tocmai ai folosit-o apare prima, când mai este disponibilă. Poți continua cu altă categorie, cu limitele sau cu asocierile din automatizări. **Finalizare** închide meniul. Fiecare salvare se aplică imediat și rămâne valabilă chiar dacă închizi fereastra cu ×.
+
+### Canale Android
+
+1. Alege **Adaugă o categorie** și scrie, de exemplu, **Irigatii**. Dacă lași câmpul **Canal Android** liber, pe Android se folosește numele categoriei. Poți alege și un alt nume de canal. Scrie `General` pentru canalul implicit.
+2. Când apare un canal personalizat nou în configurația telefonului, managerul îi trimite direct o notificare vizibilă, de exemplu „Categoria «Irigatii» a fost creată.” Aplicația Companion creează canalul la primire. Acest mesaj nu modifică pozițiile de rotație.
+3. La redenumirea categoriei, codul YAML și canalul existent se păstrează. Pentru a schimba și canalul, modifică explicit câmpul **Canal Android**. La editare, golirea câmpului revine la canalul implicit.
+4. La ștergerea confirmată a categoriei, managerul trimite `remove_channel` numai pentru ultimul utilizator al acelui canal personalizat de pe telefonul ales. Inclusiv categoriile dezactivate și canalul configurat pentru Generale contează ca utilizatori. La înlocuirea unui canal, solicitarea de creare a celui nou se trimite prima.
+
+Canalele interne Companion, `General`, `default`, `alarm_stream` și `alarm_stream_max` sunt protejate. Actualizarea integrării, repornirea, asocierea inițială, schimbarea telefonului și modificările de limite nu trimit comenzi de canal. Detectarea Android folosește înregistrarea Companion. Un dispozitiv iOS sau cu sistem neidentificat nu primește aceste comenzi.
+
+**Dacă apare ⚠ Android**, verifică disponibilitatea telefonului și alege **Reîncearcă sincronizarea Android** înainte de a închide meniul. Reîncercarea este disponibilă în sesiunea curentă. HA poate confirma trimiterea, iar pe telefon poți verifica rezultatul în categoriile de notificări ale aplicației. Android poate elimina și mesajele afișate pe un canal șters. Apelurile directe din alte aplicații sau automatizări pot recrea canalul dacă îl folosesc din nou. [Cum gestionează Companion canalele Android](https://companion.home-assistant.io/docs/notifications/notifications-basic/#notification-channels).
+
+## Automatizări și categorii
 
 1. În **Setări → Dispozitive și servicii → HA Notification Manager**, apasă rotița telefonului. Dacă ai nevoie de o categorie nouă, creeaz-o mai întâi cu **Adaugă o categorie**.
 2. Deschide **Automatizări și categorii**. Lista se reconstruiește când o deschizi și include automatizările dezactivate. Cele din Generale apar primele, marcate cu ⚪. Un mesaj fără o categorie explicită se află tot aici.
@@ -35,7 +50,7 @@ Deschide **Setări → Dispozitive și servicii → HA Notification Manager**. A
 - **Telefon, limită totală și Generale** permite schimbarea telefonului, a limitei totale (1–100) și a numărului de locuri pentru mesajele fără categorie.
 - **Vezi sau modifică o categorie** afișează numele, codul pentru YAML și limita. Poți modifica limita, canalul Android, numele și starea activă. Codul rămâne același.
 - **Adaugă o categorie** creează un cod din numele inițial. După salvare, verifică în listă codul exact și introdu-l în câmpul `category`.
-- **Șterge o categorie** cere confirmare. Ștergerea, dezactivarea sau reducerea limitei nu retrag mesaje deja trimise. Trimiterile către un cod inexistent sau o categorie dezactivată eșuează explicit.
+- **Șterge o categorie** cere confirmare. Verifică asocierile din automatizări înainte de ștergere. Trimiterile către un cod inexistent sau o categorie dezactivată eșuează explicit.
 
 | Categoria inițială | Cod | Locuri |
 |---|---|---:|

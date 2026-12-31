@@ -33,13 +33,15 @@
     "step": {
       "init": {
         "title": "Categorii și limite",
-        "description": "**{name}** · Sunt alocate {used} din {total} locuri, inclusiv {general} pentru Generale. Categoriile cu limita 0 nu ocupă locuri.",
+        "description": "**{name}** · {used} din {total} locuri, inclusiv {general} pentru Generale. {status}\n\nModificările se salvează pe loc. Poți continua sau alege Finalizare.",
         "menu_options": {
           "automations": "Automatizări și categorii",
           "destination": "Telefon, limită totală și Generale",
           "add": "Adaugă o categorie",
           "select": "Vezi sau modifică o categorie",
-          "delete": "Șterge o categorie"
+          "delete": "Șterge o categorie",
+          "retry": "Reîncearcă sincronizarea Android",
+          "finish": "Finalizare"
         }
       },
       "destination": {
@@ -56,7 +58,7 @@
           "phone": "Alege acțiunea disponibilă pe telefonul destinatarului.",
           "limit": "Între 1 și 100. Se aplică mesajelor fără categorie.",
           "total_limit": "Între 1 și 100. Suma limitelor active trebuie să se încadreze aici.",
-          "channel": "Scrie numele canalului. Câmpul gol păstrează canalul implicit. Sunetul se alege din setările telefonului."
+          "channel": "Lasă gol pentru canalul implicit. Schimbarea canalului personalizat se sincronizează pe Android. Sunetul se alege pe telefon."
         }
       },
       "select": {
@@ -88,7 +90,7 @@
         "data_description": {
           "limit": "La 0, mesajele se trimit fără înlocuire. Limita 0 nu activează o alarmă sau un sunet special.",
           "enabled": "Dacă o dezactivezi, integrarea refuză trimiterile către această categorie și raportează o eroare.",
-          "channel": "Scrie numele canalului. Câmpul gol păstrează canalul implicit. Sunetul se alege din setările telefonului."
+          "channel": "Redenumirea categoriei păstrează canalul. Dacă schimbi canalul, cel vechi este eliminat numai dacă e personalizat și nu mai este folosit în manager. Lasă gol pentru canalul implicit."
         }
       },
       "add": {
@@ -104,13 +106,13 @@
         "data_description": {
           "limit": "La 0, mesajele se trimit fără înlocuire. Limita 0 nu activează o alarmă sau un sunet special.",
           "enabled": "Dacă o dezactivezi, integrarea refuză trimiterile către această categorie și raportează o eroare.",
-          "channel": "Scrie numele canalului. Câmpul gol păstrează canalul implicit. Sunetul se alege din setările telefonului."
+          "channel": "Pe Android, lasă gol pentru a folosi numele categoriei. Un canal nou primește o notificare de creare. Pentru canalul implicit scrie General."
         }
       },
       "confirm_delete": {
         "title": "Ștergi această categorie?",
         "submit": "Confirmă ștergerea",
-        "description": "**{name}** · Acțiunile care folosesc codul {key} vor raporta o eroare. Mesajele deja afișate rămân pe telefon.",
+        "description": "**{name}** · Acțiunile care folosesc codul {key} vor raporta o eroare.\n\nCanal Android **{channel}**. Se elimină numai canalele personalizate care nu mai sunt folosite în manager pe acest telefon. Android poate retrage notificările canalului eliminat.",
         "data": {
           "confirm": "Confirm ștergerea"
         }

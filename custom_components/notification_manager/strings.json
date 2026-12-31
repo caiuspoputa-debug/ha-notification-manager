@@ -33,13 +33,15 @@
     "step": {
       "init": {
         "title": "Categories and limits",
-        "description": "**{name}** · Allocated {used} of {total} slots, including {general} for general messages. Categories with limit 0 use no slots.",
+        "description": "**{name}** · {used} of {total} slots, including {general} for general messages. {status}\n\nChanges are saved immediately. Continue or choose Finish.",
         "menu_options": {
           "automations": "Automations and categories",
           "destination": "Phone, total limit and general messages",
           "add": "Add category",
           "select": "View or edit category",
-          "delete": "Delete category"
+          "delete": "Delete category",
+          "retry": "Retry Android sync",
+          "finish": "Finish"
         }
       },
       "destination": {
@@ -56,7 +58,7 @@
           "phone": "Select the Companion action of the recipient’s phone.",
           "limit": "1 to 100. Applies to messages without a category.",
           "total_limit": "1 to 100. All enabled limits must fit within this total.",
-          "channel": "Enter a channel name or leave blank for the default. Choose its sound on the phone."
+          "channel": "Leave blank for the default. Changes to a custom channel are synced on Android. Choose the sound on your phone."
         }
       },
       "select": {
@@ -88,7 +90,7 @@
         "data_description": {
           "limit": "0 sends without replacing previous messages. This does not enable an alarm or special sound.",
           "enabled": "When disabled, sends to this category fail with an explicit error.",
-          "channel": "Enter a channel name or leave blank for the default. Choose its sound on the phone."
+          "channel": "Renaming a category keeps its channel. Changing the channel removes the previous one only if it is custom and no longer used in the manager. Leave blank for the default."
         }
       },
       "add": {
@@ -104,13 +106,13 @@
         "data_description": {
           "limit": "0 sends without replacing previous messages. This does not enable an alarm or special sound.",
           "enabled": "When disabled, sends to this category fail with an explicit error.",
-          "channel": "Enter a channel name or leave blank for the default. Choose its sound on the phone."
+          "channel": "On Android, leave blank to use the category name. A new channel gets a creation notification. Enter General to use the default channel."
         }
       },
       "confirm_delete": {
         "title": "Delete this category?",
         "submit": "Confirm deletion",
-        "description": "**{name}** · Actions using {key} will report an error. Existing notifications stay on your phone.",
+        "description": "**{name}** · Actions using {key} will report an error.\n\nAndroid channel **{channel}**. Only custom channels no longer used by this phone in the manager are removed. Android may clear notifications on the removed channel.",
         "data": {
           "confirm": "Confirm deletion"
         }
