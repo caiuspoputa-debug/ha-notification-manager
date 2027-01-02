@@ -1,3 +1,9 @@
+## 1.3.1
+
+- Notificările Android cu `priority: high` și `ttl: 0` își păstrează prioritatea și folosesc canalul, grupul și limita categoriei. Mesajele iOS sensibile la timp, cele persistente și cele cu cronometru participă și ele la rotație.
+- Alarmele critice Android și iOS rămân separate, fără să schimbe poziția următoarei notificări. Categoria Generale are propriul grup pe telefon. Categoriile cu limita 0 grupează fără să înlocuiască mesaje.
+- Se păstrează comenzile Companion, TTS și opțiunile explicite `bypass`, `tag` și `group`. Setările, automatizările și notificările deja afișate rămân intacte.
+
 ## 1.3.0
 
 - Meniul telefonului rămâne deschis după salvare, asociere sau ștergere. Ultima operație apare prima și poți închide sesiunea cu **Finalizare**.

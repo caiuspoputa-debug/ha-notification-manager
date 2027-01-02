@@ -77,7 +77,7 @@ class TestRotation(unittest.IsolatedAsyncioTestCase):
             {
                 "title": "title",
                 "message": "body",
-                "data": {**initial, "tag": "hanm_a_1"},
+                "data": {**initial, "tag": "hanm_a_1", "group": "hanm_a"},
             },
         )
 
@@ -85,11 +85,9 @@ class TestRotation(unittest.IsolatedAsyncioTestCase):
         for data in (
             {"tag": "original"},
             {"group": "room"},
-            {"sticky": True},
-            {"persistent": True},
+            {"critical": True},
             {"push": {"sound": {"critical": 1}}},
-            {"push": {"interruption-level": "time-sensitive"}},
-            {"priority": "high", "ttl": 0},
+            {"push": {"interruption-level": "critical"}},
             {"channel": "alarm_stream"},
             {"media_stream": "alarm_stream_max"},
         ):

@@ -2,6 +2,12 @@
 
 Integrare personalizată pentru Home Assistant și aplicația Companion. Fiecare telefon primește o destinație stabilă și un număr de locuri pentru notificări obișnuite. Dacă schimbi telefonul, poți păstra aceeași entitate în automatizări.
 
+## Prioritate și grupare · 1.3.1
+
+Mesajele cu `priority: high` și `ttl: 0` păstrează aceste valori și folosesc același grup și aceleași locuri ca mesajele obișnuite din categoria respectivă, pe fiecare telefon. De exemplu, pornirile și opririle din categoria Încălzire apar în același grup chiar dacă au titluri diferite. La o limită de 3, al patrulea mesaj înlocuiește primul. Limita 0 permite gruparea fără înlocuire. Telefonul decide cum afișează grupul pliat sau extins.
+
+Alarmele cu `critical: true`, `alarm_stream`, `alarm_stream_max` sau marcajele critice iOS rămân separate și nu consumă locuri. Mesajele iOS `time-sensitive` urmează regulile normale ale categoriei. Actualizarea se aplică mesajelor noi și păstrează setările existente.
+
 ## Mai multe modificări în aceeași fereastră · 1.3.0
 
 Apasă rotița telefonului. După o salvare sau o ștergere confirmată, revii în meniul aceluiași telefon. Operația pe care tocmai ai folosit-o apare prima, când mai este disponibilă. Poți continua cu altă categorie, cu limitele sau cu asocierile din automatizări. **Finalizare** închide meniul. Fiecare salvare se aplică imediat și rămâne valabilă chiar dacă închizi fereastra cu ×.
@@ -127,7 +133,7 @@ data:
 
 - Apelurile directe `notify.mobile_app_…` rămân independente. Testează separat livrarea alertelor de siguranță.
 - Pentru a evita rotația explicit adaugă `bypass: true` la nivelul lui `message`. Conținutul textului nu determină dacă o alertă este critică.
-- Notificările cu `tag` sau `group` propriu, comenzile Companion recunoscute, TTS, mesajele persistente, Android cu `priority: high` și `ttl: 0`, fluxurile de alarmă și mesajele iOS marcate critice sau sensibile la timp se transmit în afara rotației. Astfel, totalul vizibil poate depăși limita.
+- Dacă automatizarea stabilește deja un `tag` sau `group` propriu, ea controlează înlocuirea sau gruparea. Managerul respectă aceste valori, inclusiv pentru actualizările unui eveniment de cameră. Comenzile Companion și TTS sunt transmise direct. Opțiunile `sticky`, `persistent` și `chronometer` se păstrează și, singure, nu scot mesajul din rotație.
 - În Instrumente pentru dezvoltatori → Stări, verifică atributele entității. `destination` indică telefonul, `limit` arată câte locuri sunt alocate și `next_slot` arată următoarea poziție. Dacă acțiunea telefonului ridică o eroare, următorul mesaj refolosește poziția.
 - Vezi [cum înlocuiește Companion notificările](https://companion.home-assistant.io/docs/notifications/notifications-basic/#replacing).
 

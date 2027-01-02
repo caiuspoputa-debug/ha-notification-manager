@@ -8,8 +8,35 @@ from copy import deepcopy
 from typing import Any
 
 
+def _critical_flag(value: Any) -> bool:
+    """Companion payloads may contain booleans, numbers or rendered strings."""
+    return (
+        value is True
+        or value == 1
+        or str(value).strip().lower() in {"1", "true", "yes", "on"}
+    )
+
+
+def _critical_alert(data: Mapping[str, Any]) -> bool:
+    """Priority and TTL describe transport. Only alarm flags override grouping."""
+    if _critical_flag(data.get("critical")):
+        return True
+    if any(
+        str(data.get(k, "")).strip().lower() in {"alarm_stream", "alarm_stream_max"}
+        for k in ("channel", "media_stream")
+    ):
+        return True
+    push = data.get("push")
+    if not isinstance(push, Mapping):
+        return False
+    sound = push.get("sound")
+    return (
+        isinstance(sound, Mapping) and _critical_flag(sound.get("critical"))
+    ) or str(push.get("interruption-level", "")).strip().lower() == "critical"
+
+
 def bypass_rotation(message: str, data: Mapping[str, Any]) -> bool:
-    """Preserve existing replacement contracts, phone commands and alerts."""
+    """Preserve explicit replacement contracts, phone commands and critical alerts."""
     if (
         message.strip()
         .lower()
@@ -26,26 +53,7 @@ def bypass_rotation(message: str, data: Mapping[str, Any]) -> bool:
         return True
     if "tag" in data or "group" in data:
         return True
-    if any(data.get(k) for k in ("persistent", "sticky", "critical", "chronometer")):
-        return True
-    if any(
-        str(data.get(k, "")).lower().startswith("alarm_stream")
-        for k in ("channel", "media_stream")
-    ):
-        return True
-    if str(data.get("priority", "")).lower() == "high" and str(data.get("ttl")) == "0":
-        return True
-    push = data.get("push")
-    if isinstance(push, Mapping):
-        sound = push.get("sound")
-        if isinstance(sound, Mapping) and sound.get("critical"):
-            return True
-        if str(push.get("interruption-level", "")).lower() in (
-            "critical",
-            "time-sensitive",
-        ):
-            return True
-    return False
+    return _critical_alert(data)
 
 
 class CategoryError(ValueError):
@@ -115,20 +123,20 @@ class Rotation:
         channel = item.get("channel") if item else self.general_channel
         if channel:
             options.setdefault("channel", channel)
-        if not size or bypass_rotation(message, options):
-            if options or data is not None:
-                payload["data"] = options
+        # A category can itself supply the alarm channel.
+        payload["data"] = options
+        if _critical_alert(options):
+            await deliver(payload)
+            return
+        prefix = f"{self.prefix}_{category}" if item else self.prefix
+        options["group"] = prefix
+        if not size:
+            # Unlimited categories still group, without replacing older messages.
             await deliver(payload)
             return
         async with self._lock:
-            prefix = self.prefix
-            position = self.cursor
-            if item:
-                prefix = f"{self.prefix}_{category}"
-                position = self.cursors[category]
-                options["group"] = prefix
+            position = self.cursors[category] if item else self.cursor
             options["tag"] = f"{prefix}_{position + 1}"
-            payload["data"] = options
             await deliver(payload)
             if item:
                 self.cursors[category] = (position + 1) % size

@@ -353,6 +353,29 @@ async def main():
         print(
             "PASS independent phones, editor, confirmation, reload and disabled state"
         )
+        apps.clear()
+        for priority in (
+            {},
+            {"priority": "high", "ttl": 0},
+            {"priority": "high", "ttl": 0, "channel": "alarm_stream"},
+        ):
+            await hass.services.async_call(
+                "notification_manager",
+                "send",
+                {
+                    "entity_id": "notify.alpha",
+                    "category": "sistem",
+                    "message": "Test",
+                    "data": priority,
+                },
+                blocking=True,
+            )
+        normal, urgent, critical = (app["data"] for app in apps)
+        assert urgent["priority"] == "high" and urgent["ttl"] == 0
+        assert normal["group"] == urgent["group"] and normal["tag"] != urgent["tag"]
+        assert normal["channel"] == urgent["channel"]
+        assert critical == {"priority": "high", "ttl": 0, "channel": "alarm_stream"}
+        print("PASS priority, category grouping and critical alarm isolation")
         await hass.async_stop(force=True)
 
 
